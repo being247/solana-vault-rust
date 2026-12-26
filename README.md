@@ -97,3 +97,23 @@ runs a signed simulation and only sends if the simulation shows the receiver
 gaining lamports. It runs on the VPS as the systemd service
 `solana-vault-watcher` (`systemctl status|stop solana-vault-watcher`,
 `journalctl -u solana-vault-watcher -f`).
+
+## Race watcher (current)
+
+`race_watcher.py` races competing claimants for the same VAULT programme
+instruction when the source account gains lamports:
+
+- Detection: Helius WebSocket logs-mentions (blind-fire, 1s cooldown) plus
+  public account/logs WebSockets and 200ms polling fallback.
+- Submission: pre-signed transaction broadcast via 2 public RPCs, Helius
+  Sender (SWQOS-only, tip inside the claim tx) and Jito bundles to
+  Frankfurt/Amsterdam/London/Dublin (tip paid only if the bundle lands).
+- Re-arms with a fresh signature immediately after every broadcast.
+- Simulation gate: gains above the fee broadcast immediately; tiny gains
+  are simulated first and never chase less than the fee.
+- Keys and the Helius API key live only on the host (`wallets/`,
+  `helius.env`, both gitignored), imported with hidden input via
+  `import_base58_key.py` / `import_helius_key.py`. Never commit them.
+
+`race-pool/update_pool.py` (read-only) tallies who won each race, amount,
+fee and slots after deposit into `POOL.md`/`pool.json`.

@@ -5,3 +5,6 @@ wallets/
 *.json.keypair
 watcher-state.json
 .env
+*.env
+helius.env
+pool.json
